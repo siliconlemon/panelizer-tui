@@ -21,17 +21,28 @@ class CompleteInput(Widget):
         layout: grid;
 
         InertLabel#label {
-            margin-left: 1;
+            padding-left: 1;
+        }
+
+        Horizontal {
+            layers: outline unit;
         }
 
         NeonInput {
             width: 1fr;
+            layer: outline;
         }
 
+        &.-has-unit NeonInput {
+            padding: 0 3 0 1;
+        }
+
+        /* Sits on top of the input, so that the outline runs around both */
         InertLabel#unit {
             color: $foreground 70%;
-            width: 2;
-            margin: 1 0 0 1;
+            layer: unit;
+            dock: right;
+            margin: 1 2 0 0;
         }
     }
     """
@@ -63,6 +74,7 @@ class CompleteInput(Widget):
             value: int = 0,
             unit: Optional[str] = None,
             type_: Literal["integer", "number", "text"] = "integer",
+            max_length: Optional[int] = None,
             validators: List[Validator] = None,
             **kwargs,
     ):
@@ -70,7 +82,9 @@ class CompleteInput(Widget):
         self.label = label
         self._initial_value = value
         self.unit = unit
+        self.set_class(unit is not None, "-has-unit")
         self.type_ = type_
+        self.max_length = max_length
         self._initial_validators = validators or []
 
     def compose(self) -> ComposeResult:
@@ -82,11 +96,18 @@ class CompleteInput(Widget):
                     str(self._initial_value),
                     id="inner-input",
                     type=self.type_,
+                    max_length=self.max_length,
                     validators=self._initial_validators,
                     classes="single-input"
                 )
                 if self.unit:
-                    yield InertLabel(self.unit, id="unit", disabled=True)
+                    yield InertLabel(self.unit, id="unit")
+
+    def on_click(self) -> None:
+        """The label and the unit belong to the input, so clicking them focuses it as well."""
+        inner_input = self.query_one("#inner-input", NeonInput)
+        if not inner_input.has_focus:
+            inner_input.focus()
 
     @property
     def value(self) -> str:

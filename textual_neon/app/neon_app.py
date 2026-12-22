@@ -55,9 +55,7 @@ class NeonApp(App[Any]):
     ]
     DEFAULT_CSS = """
     Header {
-        height: 2;
-        max-height: 2;
-        padding-top: 1;
+        max-height: 1;
         background: transparent !important;
     }
     HeaderIcon {

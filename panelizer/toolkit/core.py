@@ -170,7 +170,7 @@ class Toolkit:
     def _uniform_border(settings: dict) -> float:
         """Returns the uniform border as a fraction of the panel's height."""
         pad_data = settings.get("padding") or {}
-        return (pad_data.get("uniform") or 5) / 100
+        return pad_data.get("uniform", 5) / 100
 
     @staticmethod
     def _panel_size(ratio: float, settings: dict) -> Tuple[int, int]:

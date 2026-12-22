@@ -13,7 +13,8 @@ from panelizer.toolkit import Toolkit
 from textual_neon import SettingsPalette, CompleteInputGrid, CompleteSelect, \
     Toggle, NeonButton, DirSelectDialog, ChoicePalette, ListSelectDialog, \
     PathButton, Settings, ChoiceButton, SettingsButton, Paths, ScreenData, \
-    NeonHeader, NeonSelect, LoadingScreen, DoneScreen, CompleteInput
+    NeonHeader, NeonSelect, LoadingScreen, DoneScreen, CompleteInput, \
+    InertLabel, Spacer
 
 
 class HomeScreen(Screen[dict]):
@@ -50,7 +51,7 @@ class HomeScreen(Screen[dict]):
                             id="img-pad-uniform",
                             label="All Sides (% of Height)",
                             value=s.get("img_pad_uniform"),
-                            type_="number",
+                            max_length=len(str(self.max_pad_percentage)),
                             unit="%"
                         )
                     yield CompleteSelect(
@@ -72,6 +73,7 @@ class HomeScreen(Screen[dict]):
                         labels=["Left", "Right", "Top", "Bottom"],
                         input_ids=["pad-left", "pad-right", "pad-top", "pad-bottom"],
                         units=["%", "%", "%", "%"],
+                        max_length=len(str(self.max_pad_percentage)),
                         id="pad-grid"
                     )
                     yield CompleteSelect(
@@ -101,18 +103,21 @@ class HomeScreen(Screen[dict]):
                         options=s.get("uniform_border_enforcement_options"),
                         id="uniform-enforcement-wrapper"
                     )
+                    yield InertLabel("Splitting", classes="toggle-label")
                     yield Toggle(
                         switch_id="split-wide-toggle-switch",
                         text="Split Wide Images",
                         is_active=s.get("split_wide_active"),
                         id="split-wide-toggle",
                     )
+                    yield InertLabel("Stacking", classes="toggle-label")
                     yield Toggle(
                         switch_id="stack-landscape-toggle-switch",
                         text="Stack Landscape Images",
                         is_active=s.get("stack_landscape_active"),
                         id="stack-landscape-toggle",
                     )
+                    yield Spacer()
                     yield SettingsPalette(
                         save_btn_id="save-settings-btn",
                         restore_btn_id="restore-settings-btn",
@@ -168,7 +173,9 @@ class HomeScreen(Screen[dict]):
         self.run_worker(self._select_dir_worker, exclusive=True)
 
     @on(CompleteInput.Blurred)
-    def input_blurred(self, event: CompleteInput.Blurred) -> None:
+    @on(CompleteInput.Submitted)
+    def input_confirmed(self, event: CompleteInput.Blurred | CompleteInput.Submitted) -> None:
+        """Saves the entered percentage. An empty field goes back to the last one."""
         mapping = {
             "pad-left": "img_pad_left",
             "pad-right": "img_pad_right",
@@ -187,8 +194,7 @@ class HomeScreen(Screen[dict]):
             try:
                 val = int(event.value)
             except ValueError:
-                self.notify(f"Invalid value for {event.input.id}", title="Invalid Input", severity="error")
-                val = 0
+                val = old_val
 
             val = max(0, min(self.max_pad_percentage, val))
 

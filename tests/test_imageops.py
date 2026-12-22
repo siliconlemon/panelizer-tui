@@ -113,6 +113,14 @@ def test_size_is_always_the_shorter_side(tmp_path, enforcement, orientation, siz
     assert {min(p.size) for p in panels} == {SHORT_SIDE}
 
 
+@pytest.mark.parametrize("orientation", ["inward", "outward"])
+@pytest.mark.parametrize("enforcement", ["none", "3:4"])
+def test_zero_border_means_no_border(tmp_path, orientation, enforcement):
+    panels = run(tmp_path, (1500, 1000), uniform=0, enforcement=enforcement, orientation=orientation)
+    for panel in panels:
+        assert is_red(panel, 1, 1) and is_red(panel, panel.width - 2, panel.height - 2)
+
+
 @pytest.mark.parametrize("size", [(800, 1000), (1200, 1000)])
 @pytest.mark.parametrize("orientation", ["inward", "outward"])
 def test_uniform_border_is_even_on_all_sides(tmp_path, size, orientation):

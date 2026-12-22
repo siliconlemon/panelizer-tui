@@ -22,11 +22,12 @@ class NeonSelect(Select, inherit_css=True):
             margin: 0;
             padding: 0 0 0 0 !important;
             height: 3;
+            layers: outline arrow;
         }
         
         & > SelectOverlay {
             color: $foreground;
-            padding: 0 0 0 1 !important;
+            padding: 0 1 0 1 !important;
         }
         
         OptionList {
@@ -55,6 +56,8 @@ class NeonSelect(Select, inherit_css=True):
             color: $foreground;
             border: round $foreground 70%;
             background: transparent;
+            layer: outline;
+            padding-right: 3;
             &:hover {
                 color: $foreground 70% !important; 
                 border: round $accent;
@@ -79,8 +82,11 @@ class NeonSelect(Select, inherit_css=True):
             color: $foreground;
         }
         
+        /* Sits on top of the label, so that the outline runs around both */
         SelectCurrent > .arrow {
-            margin-top: 1;
+            layer: arrow;
+            dock: right;
+            margin: 1 2 0 0;
         }
     }
     """
