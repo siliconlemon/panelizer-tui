@@ -76,16 +76,9 @@ class HomeScreen(Screen[dict]):
                     )
                     yield CompleteSelect(
                         select_id="height-select",
-                        label="Canvas Height",
+                        label="Shorter Side",
                         initial=s.get("canvas_height"),
                         options=s.get("canvas_height_options"),
-                    )
-                    yield CompleteSelect(
-                        select_id="ratio-select",
-                        label="Aspect Ratio",
-                        initial=s.get("canvas_ratio"),
-                        options=s.get("canvas_ratio_options"),
-                        id="ratio-wrapper"
                     )
                 with Vertical(id="second-column"):
                     yield CompleteSelect(
@@ -93,6 +86,13 @@ class HomeScreen(Screen[dict]):
                         label="Background Color",
                         initial=s.get("background_color"),
                         options=s.get("background_color_options"),
+                    )
+                    yield CompleteSelect(
+                        select_id="ratio-select",
+                        label="Aspect Ratio",
+                        initial=s.get("canvas_ratio"),
+                        options=s.get("canvas_ratio_options"),
+                        id="ratio-wrapper"
                     )
                     yield CompleteSelect(
                         select_id="uniform-enforcement-select",
@@ -340,7 +340,7 @@ class HomeScreen(Screen[dict]):
             "selected_dir": str(self._selected_dir),
             "background_color": s.get("background_color"),
             "layout": layout,
-            "canvas_height": int(s.get("canvas_height")),
+            "short_side": int(s.get("canvas_height")),
             "canvas_ratio": canvas_ratio,
             "split_wide_images": s.get("split_wide_active"),
             "stack_landscape_images": s.get("stack_landscape_active"),
@@ -439,9 +439,15 @@ class HomeScreen(Screen[dict]):
         self._selected_dir = Path(s.get("start_dir"))
         self._update_path_display()
         self._update_padding_inputs()
-        bg_select = self.query_one("#bg-select", Select)
-        bg_select.set_options(s.get("background_color_options"))
-        bg_select.value = s.get("background_color")
+        for select_id, key in {
+            "#layout-select": "layout",
+            "#height-select": "canvas_height",
+            "#ratio-select": "canvas_ratio",
+            "#uniform-orientation-select": "uniform_border_orientation",
+            "#uniform-enforcement-select": "uniform_border_enforcement",
+            "#bg-select": "background_color",
+        }.items():
+            self.query_one(select_id, Select).value = s.get(key)
         self.query_one("#split-wide-toggle", Toggle).is_active = s.get("split_wide_active")
         self.query_one("#stack-landscape-toggle", Toggle).is_active = s.get("stack_landscape_active")
 
