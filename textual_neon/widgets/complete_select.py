@@ -15,11 +15,7 @@ class CompleteSelect(Widget):
         border: none;
         
         InertLabel#label {
-            margin-left: 1;
-        }
-        
-        NeonSelect OptionList {
-            margin-right: 3;
+            padding-left: 1;
         }
     }
     """

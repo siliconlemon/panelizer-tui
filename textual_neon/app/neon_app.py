@@ -1,11 +1,13 @@
 import json
 from importlib import resources
-from typing import Any
+from typing import Any, Sequence
 
 from textual import work
 from textual.app import App
 from textual.binding import Binding
+from textual.color import Color
 from textual.events import Resize
+from textual.filter import LineFilter
 from textual.theme import Theme
 # noinspection PyProtectedMember
 from textual.widgets._toggle_button import ToggleButton
@@ -13,6 +15,7 @@ from typing_extensions import override
 
 from textual_neon.app.state_machine import StateMachine
 from textual_neon.screens.too_small import TooSmallScreen
+from textual_neon.utils.background_filter import BackgroundFilter
 
 NOT_REGISTERED_MSG = """
 |
@@ -137,6 +140,7 @@ class NeonApp(App[Any]):
     def __init__(self) -> None:
         """Ensures that the TooSmallScreen is registered and sets up the StateMachine."""
         super().__init__()
+        self._background_filter: BackgroundFilter | None = None
         self.set_themes()
         self.app_started = False
         self.too_small_modal_open = False
@@ -172,6 +176,7 @@ class NeonApp(App[Any]):
 
     async def on_mount(self) -> None:
         """Handles the initial size check on app startup."""
+        self._match_terminal_background()
         width, height = self.size
         if height < self.MIN_ROWS or width < self.MIN_COLS:
             await self.show_too_small_modal(width, height)
@@ -179,6 +184,30 @@ class NeonApp(App[Any]):
             # Size is OK on startup, run the app.
             self.app_started = True
             self.run_state_machine()
+
+    def on_unmount(self) -> None:
+        """Gives the terminal its own background color back."""
+        if self._background_filter is not None:
+            self._driver.write("\x1b]111\x1b\\")
+
+    def _match_terminal_background(self) -> None:
+        """
+        Makes the app's background blend into the window. The app can only draw whole cells, so the terminal's
+        padding would otherwise frame it unevenly, most visibly on terminals with transparency.
+        Sets the terminal's background to the theme's (OSC 11) and lets it show through the app's own.
+        """
+        if self._driver is None or self.is_headless or self.is_web:
+            return
+        background = Color.parse(self.get_css_variables()["background"])
+        if background.ansi is None:
+            self._driver.write(f"\x1b]11;{background.hex6}\x1b\\")
+            self._background_filter = BackgroundFilter(background)
+
+    @override
+    def get_line_filters(self) -> Sequence[LineFilter]:
+        """Adds the filter that lets the terminal's background show through."""
+        filters = super().get_line_filters()
+        return filters if self._background_filter is None else [*filters, self._background_filter]
 
     async def on_resize(self, event: Resize) -> None:
         """Handles all subsequent terminal resize events."""
@@ -229,6 +258,8 @@ class NeonApp(App[Any]):
         Use textual_neon.Settings to set up the settings object.
         """
         if new_theme in self.available_themes:
+            if self.is_running:
+                self._match_terminal_background()
             if hasattr(self, "settings"):
                 if not new_theme == self.settings.get("theme"):
                     self.settings.set("theme", new_theme)

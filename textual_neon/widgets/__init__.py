@@ -20,6 +20,7 @@ from .neon_input import NeonInput
 from .neon_select import NeonSelect
 from .path_button import PathButton
 from .sequence import Sequence
+from .spacer import Spacer
 from .toggle import Toggle
 
 __all__ = [
@@ -43,5 +44,6 @@ __all__ = [
     "NeonSelect",
     "PathButton",
     "Sequence",
+    "Spacer",
     "Toggle"
 ]

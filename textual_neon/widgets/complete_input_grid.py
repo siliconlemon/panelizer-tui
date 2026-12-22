@@ -34,6 +34,7 @@ class CompleteInputGrid(Widget):
             input_ids: List[str],
             units: List[str | None] | None = None,
             types: Literal["integer", "number", "text"] | None = None,
+            max_length: int | None = None,
             **kwargs
     ):
         super().__init__(**kwargs)
@@ -59,6 +60,7 @@ class CompleteInputGrid(Widget):
         self.input_ids = input_ids
         self.units = units if units else [None] * n_expected
         self.types = types if types else ["integer"] * n_expected
+        self.max_length = max_length
 
     async def on_mount(self):
         self.styles.height = self.rows * 4
@@ -76,5 +78,6 @@ class CompleteInputGrid(Widget):
                 id=self.input_ids[idx],
                 unit=self.units[idx],
                 type_=self.types[idx],
+                max_length=self.max_length,
                 classes="grid-cell"
             )

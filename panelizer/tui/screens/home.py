@@ -13,7 +13,8 @@ from panelizer.toolkit import Toolkit
 from textual_neon import SettingsPalette, CompleteInputGrid, CompleteSelect, \
     Toggle, NeonButton, DirSelectDialog, ChoicePalette, ListSelectDialog, \
     PathButton, Settings, ChoiceButton, SettingsButton, Paths, ScreenData, \
-    NeonHeader, NeonSelect, LoadingScreen, DoneScreen, CompleteInput
+    NeonHeader, NeonSelect, LoadingScreen, DoneScreen, CompleteInput, \
+    InertLabel, Spacer
 
 
 class HomeScreen(Screen[dict]):
@@ -50,7 +51,7 @@ class HomeScreen(Screen[dict]):
                             id="img-pad-uniform",
                             label="All Sides (% of Height)",
                             value=s.get("img_pad_uniform"),
-                            type_="number",
+                            max_length=len(str(self.max_pad_percentage)),
                             unit="%"
                         )
                     yield CompleteSelect(
@@ -72,20 +73,14 @@ class HomeScreen(Screen[dict]):
                         labels=["Left", "Right", "Top", "Bottom"],
                         input_ids=["pad-left", "pad-right", "pad-top", "pad-bottom"],
                         units=["%", "%", "%", "%"],
+                        max_length=len(str(self.max_pad_percentage)),
                         id="pad-grid"
                     )
                     yield CompleteSelect(
                         select_id="height-select",
-                        label="Canvas Height",
+                        label="Shorter Side",
                         initial=s.get("canvas_height"),
                         options=s.get("canvas_height_options"),
-                    )
-                    yield CompleteSelect(
-                        select_id="ratio-select",
-                        label="Aspect Ratio",
-                        initial=s.get("canvas_ratio"),
-                        options=s.get("canvas_ratio_options"),
-                        id="ratio-wrapper"
                     )
                 with Vertical(id="second-column"):
                     yield CompleteSelect(
@@ -95,24 +90,34 @@ class HomeScreen(Screen[dict]):
                         options=s.get("background_color_options"),
                     )
                     yield CompleteSelect(
+                        select_id="ratio-select",
+                        label="Aspect Ratio",
+                        initial=s.get("canvas_ratio"),
+                        options=s.get("canvas_ratio_options"),
+                        id="ratio-wrapper"
+                    )
+                    yield CompleteSelect(
                         select_id="uniform-enforcement-select",
                         label="Aspect Ratio Enforcement",
                         initial=s.get("uniform_border_enforcement"),
                         options=s.get("uniform_border_enforcement_options"),
                         id="uniform-enforcement-wrapper"
                     )
+                    yield InertLabel("Splitting", classes="toggle-label")
                     yield Toggle(
                         switch_id="split-wide-toggle-switch",
                         text="Split Wide Images",
                         is_active=s.get("split_wide_active"),
                         id="split-wide-toggle",
                     )
+                    yield InertLabel("Stacking", classes="toggle-label")
                     yield Toggle(
                         switch_id="stack-landscape-toggle-switch",
                         text="Stack Landscape Images",
                         is_active=s.get("stack_landscape_active"),
                         id="stack-landscape-toggle",
                     )
+                    yield Spacer()
                     yield SettingsPalette(
                         save_btn_id="save-settings-btn",
                         restore_btn_id="restore-settings-btn",
@@ -168,7 +173,9 @@ class HomeScreen(Screen[dict]):
         self.run_worker(self._select_dir_worker, exclusive=True)
 
     @on(CompleteInput.Blurred)
-    def input_blurred(self, event: CompleteInput.Blurred) -> None:
+    @on(CompleteInput.Submitted)
+    def input_confirmed(self, event: CompleteInput.Blurred | CompleteInput.Submitted) -> None:
+        """Saves the entered percentage. An empty field goes back to the last one."""
         mapping = {
             "pad-left": "img_pad_left",
             "pad-right": "img_pad_right",
@@ -187,8 +194,7 @@ class HomeScreen(Screen[dict]):
             try:
                 val = int(event.value)
             except ValueError:
-                self.notify(f"Invalid value for {event.input.id}", title="Invalid Input", severity="error")
-                val = 0
+                val = old_val
 
             val = max(0, min(self.max_pad_percentage, val))
 
@@ -340,7 +346,7 @@ class HomeScreen(Screen[dict]):
             "selected_dir": str(self._selected_dir),
             "background_color": s.get("background_color"),
             "layout": layout,
-            "canvas_height": int(s.get("canvas_height")),
+            "short_side": int(s.get("canvas_height")),
             "canvas_ratio": canvas_ratio,
             "split_wide_images": s.get("split_wide_active"),
             "stack_landscape_images": s.get("stack_landscape_active"),
@@ -439,9 +445,15 @@ class HomeScreen(Screen[dict]):
         self._selected_dir = Path(s.get("start_dir"))
         self._update_path_display()
         self._update_padding_inputs()
-        bg_select = self.query_one("#bg-select", Select)
-        bg_select.set_options(s.get("background_color_options"))
-        bg_select.value = s.get("background_color")
+        for select_id, key in {
+            "#layout-select": "layout",
+            "#height-select": "canvas_height",
+            "#ratio-select": "canvas_ratio",
+            "#uniform-orientation-select": "uniform_border_orientation",
+            "#uniform-enforcement-select": "uniform_border_enforcement",
+            "#bg-select": "background_color",
+        }.items():
+            self.query_one(select_id, Select).value = s.get(key)
         self.query_one("#split-wide-toggle", Toggle).is_active = s.get("split_wide_active")
         self.query_one("#stack-landscape-toggle", Toggle).is_active = s.get("stack_landscape_active")
 

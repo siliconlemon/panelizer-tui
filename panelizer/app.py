@@ -80,6 +80,7 @@ class Panelizer(NeonApp):
         s.register_default("img_pad_bottom", 3)
         s.register_default("img_pad_uniform", 2)
 
+        # The shorter side of a panel. The key is older than that, and renaming it would drop saved preferences.
         s.register_default("canvas_height", "2500")
         s.register_default(
             "canvas_height_options",
@@ -100,6 +101,8 @@ class Panelizer(NeonApp):
                 ("Portrait (4:5)", "4:5"),
                 ("Standard (2:3)", "2:3"),
                 ("Vertical (9:16)", "9:16"),
+                ("Landscape (3:2)", "3:2"),
+                ("Landscape (16:9)", "16:9"),
             ]
         )
 
@@ -139,6 +142,8 @@ class Panelizer(NeonApp):
                 ("No size enforcement", "none"),
                 ("Portrait (3:4)", "3:4"),
                 ("Portrait (4:5)", "4:5"),
+                ("Landscape (3:2)", "3:2"),
+                ("Landscape (16:9)", "16:9"),
             ]
         )
 

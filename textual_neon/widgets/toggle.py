@@ -181,11 +181,9 @@ class Toggle(Widget, inherit_css=False, can_focus=False):
         self.post_message(self.Changed(self, event.value))
 
     def on_click(self, event: Click) -> None:
-        if event.widget is self._label or event.widget is self:
-            event.stop()
-            self._switch.toggle()
-        elif event.widget is self._switch:
-            event.stop()
+        """The switch handles its own clicks, so this one landed on the label or next to it."""
+        event.stop()
+        self._switch.toggle()
         self._switch.focus()
 
     def _on_key(self, event: events.Key) -> None:
